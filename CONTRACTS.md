@@ -24,9 +24,13 @@ All JSON responses use `src/lib/response.js` (`Content-Type: application/json; c
 
 ---
 
-## 3. Frontend Hooks (`data-feature`) & Custom Events
-_No interactive features mounted yet. Register every `[data-feature]` entry point and `CustomEvent` name here before wiring._
+## 3. Frontend Hooks (`data-*`) & Custom Events
+Interactive controls bind exclusively to `data-*` attributes (never BEM styling classes).
 
-| Hook / Event | Type | Module Path | Payload / Notes |
+| Hook / Attribute | Type | Module Path | Behavior / Notes |
 | :--- | :--- | :--- | :--- |
-| _(none yet)_ | — | — | — |
+| `data-action="open-dialog"` + `data-dialog-target` | DOM Hook | `/assets/js/pages/home.js` | Opens matching `<dialog data-dialog="search\|menu">` via `.showModal()` |
+| `data-action="close-dialog"` | DOM Hook | `/assets/js/pages/home.js` | Closes parent `<dialog>` |
+| `data-search-input` / `data-search-results` / `data-search-empty` | DOM Hook | `/assets/js/pages/home.js` | Live client-side filter inside search `<dialog>` |
+| `data-tabs="about"` + `data-tab-target` / `data-tab-panel` | DOM Hook | `/assets/js/pages/home.js` | Accessible 3-tab switcher (`About Us` / `Our Mission` / `Our Vision`) |
+| `data-form="newsletter"` + `data-submit-btn` / `data-form-status` | DOM Hook | `/assets/js/pages/home.js` | Client-side validation and submit state for footer newsletter form |
