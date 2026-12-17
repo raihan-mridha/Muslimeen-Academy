@@ -1,0 +1,9 @@
+.git
+.gitignore
+.dev.vars
+.wrangler
+AGENTS.md
+CONTRACTS.md
+docs
+src
+wrangler.jsonc
