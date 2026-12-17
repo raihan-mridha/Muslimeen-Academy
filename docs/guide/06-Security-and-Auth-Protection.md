@@ -1,26 +1,47 @@
-# 06 — Security & Auth Protection
+### 06. Security & Auth Protection Rules
+#### 1. Never Trust the Browser (Server-Side Auth & CSRF Protection)
+* Validate every session token, user role, and resource ownership check inside `src/worker.js`, `src/routes/*.js`, or `src/features/*/routes.js`.
+* Do not trust `userId`, `isAdmin`, `price`, or `role` values sent inside a client JSON request body—derive the authenticated user strictly from a verified `HttpOnly` session cookie (`Secure; SameSite=Lax`) or signed bearer token.
+* **CSRF Protection:**
+  * Never use `GET` for state-changing actions—make logout a `POST` request (`/api/logout`), never a clickable `GET /logout` link.
+  * On all cookie-authenticated `POST`, `PUT`, `PATCH`, and `DELETE` `/api/*` endpoints, verify that the `Origin` header matches your site's origin (or that `Sec-Fetch-Site` is `same-origin`) before executing mutations.
 
-## Server-Side Authority
-- Enforce authentication and role/ownership checks (`student`, `instructor`, `admin`) server-side on every protected `/api/*` and `/ws/*` route.
-- Never rely on hidden UI elements, client-side flags, or localStorage to protect data or actions.
+#### 2. Prevent XSS (Cross-Site Scripting)
+* Render user-generated text (chat messages, reviews, names, comments) using `element.textContent` rather than `element.innerHTML`.
+* If rich text or HTML rendering is strictly required, sanitize the string on the server before storing or rendering it.
 
-## Sessions & Cookies
-- Store session tokens in cookies with `HttpOnly; Secure; SameSite=Lax; Path=/`.
-- Hash session tokens or passwords with strong cryptographic primitives (Web Crypto / salted hashes); never store plaintext secrets or passwords in D1.
+#### 3. Secrets, Environment Variables & Safe R2 Uploads
+* Store all API keys, webhook secrets, and signing salts in Cloudflare Worker Secrets (`wrangler secret put`) or `.dev.vars` locally.
+* Do not hardcode secrets or API tokens inside frontend JavaScript, `wrangler.jsonc`, or Markdown guide files. Non-secret Cloudflare resource identifiers (such as D1 `database_id` or R2 `bucket_name`) belong in `wrangler.jsonc` for GitHub auto-deploys, but never in frontend JavaScript.
+* **R2 Uploads:** Enforce server-side file size limits and MIME allowlists, store objects under generated UUID keys (never raw user filenames), and stream `request.body` directly to R2 (`env.BUCKET.put`) rather than buffering in Worker memory.
 
-## CSRF Protection
-- Never perform state-changing actions (`logout`, enrollment, updates, deletes) via `GET` requests. Always use `POST`, `PUT`, `PATCH`, or `DELETE`.
-- Verify `Origin` (matching the site's origin) and/or `Sec-Fetch-Site` (`same-origin`) on all mutating `/api/*` requests.
+#### 4. Abuse & Bot Protection
+* Protect public forms (contact, registration, review submission, login) with Cloudflare Turnstile verification on the backend before writing to D1.
+* Enforce strict payload size limits and basic rate limiting on `/api/*` endpoints to protect D1 write quotas.
 
-## XSS & Content Security Policy
-- Render untrusted or dynamic text with `textContent`, `createElement`, or `document.createTextNode` — never `innerHTML` with unescaped user input.
-- Respect the strict CSP in `_headers`:
-  - No inline `<script>` tags, no `onclick="..."` HTML attributes, no `eval()`, and no external third-party scripts unless explicitly approved and added to `_headers`.
-  - Keep `frame-ancestors 'none'` and `X-Frame-Options: DENY` to block clickjacking.
+#### 5. Static Security, CSP & Caching Headers (`_headers` & `.assetsignore`)
+* Always include a root `.assetsignore` file excluding private/backend files (`AGENTS.md`, `CONTRACTS.md`, `docs`, `src`, `wrangler.jsonc`, `.git`, `.gitignore`, `.dev.vars`, `.wrangler`) when serving static assets from `"directory": "."`.
+* Include a root `_headers` file in every Cloudflare Workers Static Assets project:
+```text
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Speculation-Rules: "/speculation.json"
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; font-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; connect-src 'self' wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 
-## Public Form & Bot Protection
-- Protect public-facing forms (signup, contact, admissions inquiries, password reset) with **Cloudflare Turnstile** and verify the token server-side before processing.
+/speculation.json
+  Content-Type: application/speculationrules+json
 
-## Secrets & Repo Exposure
-- Store API keys, signing secrets, and Turnstile secret keys only in **Cloudflare Worker Secrets** (`wrangler secret put`) and local `.dev.vars` (git-ignored and `.assetsignore`-blocked).
-- Keep `.assetsignore` updated so backend source, migrations, docs, and config files can never be downloaded as static assets.
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/img/*
+  Cache-Control: public, max-age=31536000, immutable
+```
+* **Caching Rule (No `Cache-Control` Under `/*`):** Do **not** set `Cache-Control` under `/*`. Cloudflare Workers Static Assets already sends `public, max-age=0, must-revalidate` with automatic `ETag` by default for HTML, CSS, and JS—adding it under `/*` causes Cloudflare to append duplicate conflicting `Cache-Control` headers onto `/assets/fonts/*` and `/assets/img/*`. Keep `immutable` strictly on fonts and images (and give replaced media new filenames).
+* **Turnstile CSP Addition:** On projects using Cloudflare Turnstile, add `https://challenges.cloudflare.com` to `script-src` and add `frame-src https://challenges.cloudflare.com`.
+* **Real-Time Media Note:** On voice, video, or live classroom projects, update `Permissions-Policy` to `camera=(self), microphone=(self), geolocation=()`.
+* **Testing New Third-Party Embeds:** Temporarily use `Content-Security-Policy-Report-Only` in staging/dev to spot blocked domains in DevTools Console before tightening `Content-Security-Policy`.
+* **API Routes Reminder:** Root `_headers` never applies to Worker `/api/*` responses—always set `X-Content-Type-Options: nosniff` and `Cache-Control: no-store` inside `src/lib/response.js`.

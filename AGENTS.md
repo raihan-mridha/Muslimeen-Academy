@@ -1,29 +1,27 @@
-# AGENTS.md — Muslimeen Academy
+# Project Build & Maintenance Instructions (AGENTS.md — v1.0)
 
-Zero-build web app running on Cloudflare Workers with Static Assets (HTML5, modern CSS, native ES modules).
+## Core Stack & Boundaries
+* **Frontend:** Zero-build semantic HTML5, modern CSS (`tokens.css`, `@layer`, BEM), and Native ES Modules (`<script type="module">`) with root-absolute imports (`/assets/js/...`). No React, Vue, Tailwind, jQuery, inline `<script>`/`onclick`, or build pipelines.
+* **Backend:** Cloudflare Workers with Static Assets (`.`), D1 (parameterized SQL + migrations), R2 (streamed UUID uploads), and Durable Objects.
+* **File Discipline:** Keep individual files under **25 KB** (~250–400 lines) with a hard cap of **60 KB** so edits stay fast and clean. Keep HTML, CSS, and JS in separate files.
+* **Project Contracts:** Always read and keep `CONTRACTS.md` synced (exact D1 column names, `/api/*` JSON shapes, and `data-feature` / event names) before editing code.
 
-## Non-Negotiable Rules
-- **Flat Root Layout:** Static HTML and `assets/` live at the repository root (`"directory": "."`). Never create a `public/` folder.
-- **Sync `.assetsignore`:** Every new backend, private, or documentation file/folder at root must be added to `.assetsignore`.
-- **No Cache-Busting Query Strings:** Never append `?v=` to CSS/JS URLs. Rely on Cloudflare automatic `ETag` revalidation for HTML/CSS/JS and immutable headers for fonts/images.
-- **Keep Files Lean:** Target **< 25 KB** per file (hard max **60 KB**). Split cleanly before crossing limits.
-- **Edit In Place & Delete Dead Code:** Modify existing files directly; never leave duplicate `*-v2` files or orphaned CSS/JS/HTML.
-- **Sync Contracts:** Update `CONTRACTS.md` whenever D1 schemas, `/api/*` payloads, `data-feature` hooks, or `CustomEvent` names change.
-- **Zero Build Tools:** No React, Vue, Tailwind, TypeScript compilation, bundlers, or `importmap`.
+## Which Guide File to Apply (Load Only 1–3 Per Task)
+Keep `AGENTS.md`, `CONTRACTS.md`, `docs/guide/`, `src/`, `wrangler.jsonc`, and `.dev.vars` listed in root `.assetsignore` so Cloudflare Static Assets never serves them publicly.
+* **Starting or structuring files:** `docs/guide/01-Architecture-and-File-Structure.md`
+* **Styling, colors, or UI layout:** `docs/guide/02-UI-Design-and-Token-System.md`
+* **Page transitions, modals, or UI speed:** `docs/guide/03-App-Speed-and-Native-UX.md`
+* **Workers, D1 SQL, migrations, dynamic SEO, R2, or WebSockets:** `docs/guide/04-Cloudflare-Backend-and-Data.md`
+* **Multi-step coding & file edits:** `docs/guide/05-AI-Workflow-and-Coding-Habits.md`
+* **Auth, CSRF, forms, CSP, APIs, or headers:** `docs/guide/06-Security-and-Auth-Protection.md`
+* **Pre-launch SEO, images, or cleanup:** `docs/guide/07-SEO-Accessibility-and-Maintenance.md`
+* **CSS naming, `@layer`, container queries, or SVG rules:** `docs/guide/08-CSS-Standards-and-BEM-Architecture.md`
+* **JS syntax, `data-*` hooks, delegation, or native Web APIs:** `docs/guide/09-Modern-JavaScript-Standards.md`
+* **Complex/heavy custom features (LMS, chat, reviews, etc.):** `docs/guide/10-Heavy-Feature-Modules.md`
 
-## Reading Guide (Load Only 1–3 Relevant Files Per Task)
-Always check `CONTRACTS.md` when touching APIs, database tables, or JS feature hooks.
-
-| File | Load When Working On |
-| :--- | :--- |
-| `CONTRACTS.md` | API routes, D1 schemas, `data-feature` hooks, custom events |
-| `docs/guide/01-Architecture-and-File-Structure.md` | New pages, layout shells, `<site-header>`/`<site-footer>`, folder layout |
-| `docs/guide/02-UI-Design-and-Token-System.md` | Colors, typography, spacing, shadows, `assets/css/tokens.css` |
-| `docs/guide/03-App-Speed-and-Native-UX.md` | View Transitions, Speculation Rules, optimistic UI, `<dialog>`/Popover |
-| `docs/guide/04-Cloudflare-Backend-and-Data.md` | `src/worker.js`, D1 migrations, R2 uploads, Durable Objects, `HTMLRewriter` |
-| `docs/guide/05-AI-Workflow-and-Coding-Habits.md` | Vertical slices, editing discipline, DevTools debugging |
-| `docs/guide/06-Security-and-Auth-Protection.md` | Auth, cookies, CSRF, XSS, Turnstile, Worker Secrets, CSP |
-| `docs/guide/07-SEO-Accessibility-and-Maintenance.md` | Metadata, Open Graph, `sitemap.xml`, images, landmarks, WCAG AA |
-| `docs/guide/08-CSS-Standards-and-BEM-Architecture.md` | BEM, `@layer`, logical properties (RTL/Arabic), mobile polish |
-| `docs/guide/09-Modern-JavaScript-Standards.md` | Native ES modules, `data-*` hooks, `AbortController`, Web APIs, JSDoc |
-| `docs/guide/10-Heavy-Feature-Modules.md` | Lazy-loaded `features/<name>/` modules and `mount(rootEl, ctx)` |
+## Execution Rules
+1. List exact file paths to create or modify before writing code.
+2. **Edit Output Mode:**
+   * **Chat copy-paste workflow:** Output complete file contents—never use partial snippets or `// ... existing code` placeholders.
+   * **IDE / repo coding agents:** Apply minimal, targeted diffs instead of rewriting entire files to avoid token waste and accidental regressions.
+3. Rely on Cloudflare's automatic `ETag` revalidation for HTML, CSS, and JS—do not add manual `?v=` query strings to JS/CSS tags.

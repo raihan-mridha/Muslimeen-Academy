@@ -1,20 +1,27 @@
-# 09 — Modern JavaScript Standards
+### 09. Modern JavaScript Standards
 
-## Module System & Imports
-- Use native ES modules (`<script type="module" src="/assets/js/..."></script>`).
-- Always use **root-absolute paths** for imports (e.g., `import { apiFetch } from "/assets/js/core/api.js";`) so nested routes (`/courses/fiqh/`) resolve identically.
-- **Forbidden:** `var`, `eval()`, `new Function()`, `document.write()`, inline `<script>` blocks, inline `onclick`/`onchange` attributes, and `<script type="importmap">`.
+#### 1. Modern ES2024+ Syntax & Clean Imports
+* Use **Native ES Modules** (`<script type="module">`, `import` / `export`) with strict single-responsibility files and **root-absolute import paths** (e.g., `import { api } from '/assets/js/core/api.js';`)—avoid fragile `../../../` relative chains and avoid inline `<script type="importmap">` (which conflicts with strict CSP).
+* **Strictly banned:** `var`, `document.write()`, `eval()`, `new Function()`, inline `<script>` blocks, inline HTML event handlers (`onclick="..."`, `onchange="..."`), jQuery, and legacy utility libraries (like Lodash or Moment.js).
+* Default to `const`; use `let` only when a variable is genuinely reassigned.
+* Prefer `async` / `await` wrapped in `try` / `catch` over nested `.then()` chains, and use optional chaining (`?.`) and nullish coalescing (`??`) for safe property access.
 
-## Syntax & Control Flow
-- Default to `const`; use `let` only when reassignment is required.
-- Use `async`/`await` wrapped in `try`/`catch` for all network and async operations, surfacing clear error states to the user.
-- Keep functions small, pure where possible, and early-return to avoid deep nesting.
+#### 2. Decouple JS from CSS (`data-*` Hooks)
+* Never query or bind JavaScript behavior to BEM styling classes (e.g., avoid `document.querySelector('.btn--primary')`).
+* Use explicit `data-*` attributes for all JS hooks (e.g., `data-action="open-modal"`, `data-modal-target="settings"`, `data-item-id="42"`), so redesigning CSS never breaks interactivity.
 
-## DOM Hooks & Event Handling
-- **Decouple JS from CSS:** Bind behavior using `data-*` attributes (e.g., `data-action="close-modal"`, `data-feature="course-filter"`), never BEM styling classes.
-- **Event Delegation:** Attach listeners to a stable container when handling lists or dynamic items rather than binding per-row listeners.
-- **Cleanup & Cancellation:** Use `AbortController` (`signal`) to tear down event listeners on unmount and cancel superseded `fetch()` calls (search, filters, tabs).
+#### 3. Event Delegation & Memory Hygiene
+* Use **event delegation** on a stable parent container (`listEl.addEventListener('click', (e) => { const btn = e.target.closest('[data-action]'); ... })`) instead of attaching individual listeners inside loops.
+* Use `AbortController` to cancel stale `fetch()` requests (such as live search inputs) and to clean up event listeners or WebSocket subscriptions cleanly.
+* Never leave orphan `setInterval` timers or unclosed WebSocket connections when switching views or closing modals.
 
-## Native Web APIs & JSDoc
-- Reach for standard browser APIs before writing helpers: `URL`, `URLSearchParams`, `FormData`, `Intl.DateTimeFormat` / `Intl.NumberFormat`, `IntersectionObserver`, `ResizeObserver`, and `crypto.randomUUID()`.
-- Document function parameters, return shapes, and complex objects with **JSDoc** (`@param`, `@returns`, `@typedef`) to preserve strong editor clarity without a build step.
+#### 4. Native Web APIs First
+* Use built-in browser APIs instead of writing or importing custom helper bloat:
+  * **URLs:** `URL` and `URLSearchParams`
+  * **Formatting:** `Intl.NumberFormat`, `Intl.DateTimeFormat`, `Intl.RelativeTimeFormat`
+  * **Visibility & Sizing:** `IntersectionObserver` and `ResizeObserver` (never attach heavy scroll/resize listeners)
+  * **Data & IDs:** `structuredClone()`, `crypto.randomUUID()`, `FormData`
+  * **Dialogs & Popovers:** Native `dialog.showModal()` / `dialog.close()` and HTML Popover API
+
+#### 5. Lightweight Type Clarity (JSDoc)
+* Add brief **JSDoc** annotations (`@param`, `@returns`, `@typedef`) on exported functions in `assets/js/core/`, `assets/js/features/`, and `src/routes/` so both humans and AI understand exact data shapes without needing a TypeScript build step.

@@ -1,27 +1,18 @@
-# 05 — AI Workflow & Coding Habits
+### 05. AI Workflow & Coding Habits
+#### Before Starting Any Project
+1. Read `AGENTS.md`, `CONTRACTS.md`, and **only the 1–3 guide files in `docs/guide/` relevant to the current task** (context-budget prompting prevents AI rule fatigue—never dump all 10 guide files into every prompt). Keep `AGENTS.md`, `CONTRACTS.md`, `docs/guide/`, `src/`, `wrangler.jsonc`, and `.dev.vars` listed in root `.assetsignore` so Cloudflare Static Assets never serves them publicly.
+2. Build in **vertical slices**, one step at a time—never ask for an entire multi-page app in one prompt:
+   * **Step 1:** Set up `.assetsignore`, `AGENTS.md`, `CONTRACTS.md`, `docs/guide/`, `wrangler.jsonc`, `_headers`, `speculation.json`, folder structure, `assets/css/reset.css`, and `assets/css/tokens.css`.
+   * **Step 2:** Build one clean HTML + CSS screen with realistic placeholder content and approve the visual design.
+   * **Step 3:** Add client-side interactivity in modular ES files (`assets/js/...`) or isolated feature folders (`assets/js/features/<name>/`).
+   * **Step 4:** Wire up backend Worker routes, `src/lib/response.js`, D1 migrations (`src/db/migrations/`), or Durable Objects.
 
-## Vertical Slices Over Half-Built Layers
-- Deliver complete, testable vertical slices (HTML + CSS + JS + API route + `CONTRACTS.md` update) rather than scattering unused abstractions across folders.
-- Verify every path, import, and API contract works end-to-end before moving to the next feature.
-
-## Inspect Before Editing
-- Always list and inspect the exact target file(s) before making edits.
-- **Edit In Place:** Update existing files cleanly. Never create shadow copies like `styles-new.css`, `app-v2.js`, or `index-old.html`.
-- **Zero Dead Code:** When replacing a component, rule, or endpoint, delete every obsolete selector, function, HTML hook, and contract entry immediately.
-
-## Contract & Index Discipline
-- Keep `CONTRACTS.md` synced every time you add, rename, or remove:
-  - D1 tables or columns
-  - `/api/*` or `/ws/*` endpoints and JSON shapes
-  - `[data-feature]` hooks or `CustomEvent` names
-- Update `AGENTS.md` and `.assetsignore` if you introduce any new top-level file or folder.
-
-## Zero Manual Cache-Busting
-- Never add `?v=1`, `?v=2026`, or hash query strings to `<link>` or `<script>` tags.
-- Cloudflare Static Assets automatically handles `ETag` revalidation for HTML, CSS, and JS, while `_headers` applies `immutable` caching to fonts and images.
-
-## Browser DevTools Verification
-Before declaring any UI or backend task complete, verify via DevTools:
-1. **Console:** Zero uncaught errors, CSP violations, or broken module imports.
-2. **Network:** All assets return `200`/`304`, API calls return expected status + `Cache-Control: no-store`, and no unexpected 404s occur.
-3. **Layout / Responsive:** Test mobile (~375px), tablet, and desktop widths plus keyboard focus navigation.
+#### During Active Coding & Edits
+* **Plan Before Editing:** Before modifying existing files, list the exact file paths that will be created or changed.
+* **Match Output Mode to Your Tool:**
+  * **Chat copy-paste workflow:** Output complete, ready-to-paste file contents—never use lazy placeholders like `// ... existing code ...` that risk deleting working logic.
+  * **IDE / repo coding agents:** Apply minimal, targeted diffs rather than rewriting whole files, saving tokens and reducing accidental regressions.
+* **Keep `CONTRACTS.md` Current:** Whenever adding or renaming a D1 column, `/api/*` field, or `CustomEvent` name, update `CONTRACTS.md` immediately so future AI sessions stay 100% synced.
+* **Zero Manual `?v=` Chasing:** HTML, CSS, and JS rely on Cloudflare's automatic `ETag` revalidation (`max-age=0, must-revalidate`) so ES Module imports stay in sync without manual `?v=` query strings. Only rename filenames if replacing an immutable font or image inside `/assets/fonts/` or `/assets/img/`.
+* **Debugging Habit:** Check Chrome DevTools **Console** (for red JS/module/CSP errors) and **Network** (for `/api/*` status codes) first, and paste exact error messages when requesting fixes.
+* **Guide Discipline (v1.0):** Only update this guide when a real project build exposes a real bug—avoid theoretical rule bloat.
